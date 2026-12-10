@@ -126,50 +126,50 @@
     "text": "My research focuses on combining computational social science approaches with alternative data (e.g., demographic data from the Facebook Marketing API) and traditional data (e.g., American Community Survey, Census) to evaluate population dynamics such as migration patterns during a disaster. As a computational social scientist, my interests include structural inequality, natural language processing, and developing programming solutions (policy and software) to social problems. I’m passionate about growing the community of computational social scientists and teach in Software Carpentry and Data Carpentry Workshops.\nIn Autumn 2021, I was excited to be the instructor for Data and Society (SOC 225) at UW. This lab and lecture course explores how digital data is being used in contemporary society and the effects for individuals and institutions. By focusing on technologies from smartphones to social media, students in SOC 225 investigate how digital data is produced, collected, and analyzed by individuals, corporations, and governments. I am grateful to UW administrators and students for the opportunity to teach this course.\nI will place open source materials used by the course here"
   },
   {
-    "objectID": "presentations/2026-12-11/SAEM/index.html",
-    "href": "presentations/2026-12-11/SAEM/index.html",
+    "objectID": "presentations/2026-12-10/SAEM/index.html",
+    "href": "presentations/2026-12-10/SAEM/index.html",
     "title": "The Smartest Intern You’ll Ever Have",
     "section": "",
     "text": "AI aced med school. It hasn’t graduated residency. You’re the supervisor.\nIt knows more facts than you. Its judgment still needs supervision. The question you ask is part of the answer you get."
   },
   {
-    "objectID": "presentations/2026-12-11/SAEM/index.html#the-intern-metaphor",
-    "href": "presentations/2026-12-11/SAEM/index.html#the-intern-metaphor",
+    "objectID": "presentations/2026-12-10/SAEM/index.html#the-intern-metaphor",
+    "href": "presentations/2026-12-10/SAEM/index.html#the-intern-metaphor",
     "title": "The Smartest Intern You’ll Ever Have",
     "section": "",
     "text": "AI aced med school. It hasn’t graduated residency. You’re the supervisor.\nIt knows more facts than you. Its judgment still needs supervision. The question you ask is part of the answer you get."
   },
   {
-    "objectID": "presentations/2026-12-11/SAEM/index.html#receipt-template",
-    "href": "presentations/2026-12-11/SAEM/index.html#receipt-template",
+    "objectID": "presentations/2026-12-10/SAEM/index.html#receipt-template",
+    "href": "presentations/2026-12-10/SAEM/index.html#receipt-template",
     "title": "The Smartest Intern You’ll Ever Have",
     "section": "Receipt Template",
     "text": "Receipt Template\nAdd this below any question where it matters. Copy-paste ready.\nAnswer in this format:\nAnswer:\nSource: (guideline or trial, with year)\nPopulation studied:\nDirect evidence or extrapolated:\nIs this intervention actually indicated for this population?\nIf no guideline or trial specifies this, write \"Not specified\"\ninstead of an answer.\nSpot-check that the cited trial or guideline actually exists before acting — citation fabrication is real."
   },
   {
-    "objectID": "presentations/2026-12-11/SAEM/index.html#decision-rule-verify-before-acting-if-any-trigger-fires",
-    "href": "presentations/2026-12-11/SAEM/index.html#decision-rule-verify-before-acting-if-any-trigger-fires",
+    "objectID": "presentations/2026-12-10/SAEM/index.html#decision-rule-verify-before-acting-if-any-trigger-fires",
+    "href": "presentations/2026-12-10/SAEM/index.html#decision-rule-verify-before-acting-if-any-trigger-fires",
     "title": "The Smartest Intern You’ll Ever Have",
     "section": "Decision Rule — Verify before acting if any trigger fires",
     "text": "Decision Rule — Verify before acting if any trigger fires\n\nThe answer involves a dose, calculation, or drug interaction\nThe receipt says “extrapolated,” “not specified,” or cites a population that isn’t your patient’s\nThe cited evidence is small, observational, or older than current guidelines\nThe answer would change management in a way you’d have to defend to a pharmacist or in peer review"
   },
   {
-    "objectID": "presentations/2026-12-11/SAEM/index.html#delegation-map",
-    "href": "presentations/2026-12-11/SAEM/index.html#delegation-map",
+    "objectID": "presentations/2026-12-10/SAEM/index.html#delegation-map",
+    "href": "presentations/2026-12-10/SAEM/index.html#delegation-map",
     "title": "The Smartest Intern You’ll Ever Have",
     "section": "Delegation Map",
     "text": "Delegation Map\n\n\n\n\n\n\n\nTier\nTasks\n\n\n\n\n🟢 GREEN — delegate freely\nDifferential · guideline narrative · mechanism · patient education\n\n\n🟡 YELLOW — use with receipt\nDosing for a textbook patient · protocol lookup · drug-class comparison\n\n\n🔴 RED — always verify independently\nSpecific dose / drip rate / calculation · drug interaction for this patient · off-label question\n\n\n\nAnything yellow or red: full receipt + decision rule check."
   },
   {
-    "objectID": "presentations/2026-12-11/SAEM/index.html#two-non-negotiable-rules",
-    "href": "presentations/2026-12-11/SAEM/index.html#two-non-negotiable-rules",
+    "objectID": "presentations/2026-12-10/SAEM/index.html#two-non-negotiable-rules",
+    "href": "presentations/2026-12-10/SAEM/index.html#two-non-negotiable-rules",
     "title": "The Smartest Intern You’ll Ever Have",
     "section": "Two Non-Negotiable Rules",
     "text": "Two Non-Negotiable Rules\nNumbers Rule — Don’t calculate with an LLM, even with “show your work.” Use it to find the formula or reference, then compute with a calculator, dosing reference, Broselow tape, or pharmacist.\nPatient data rule — Don’t paste identifiable patient information into tools your institution hasn’t approved."
   },
   {
-    "objectID": "presentations/2026-12-11/SAEM/index.html#worked-example-the-cosign-loop",
-    "href": "presentations/2026-12-11/SAEM/index.html#worked-example-the-cosign-loop",
+    "objectID": "presentations/2026-12-10/SAEM/index.html#worked-example-the-cosign-loop",
+    "href": "presentations/2026-12-10/SAEM/index.html#worked-example-the-cosign-loop",
     "title": "The Smartest Intern You’ll Ever Have",
     "section": "Worked Example — The Cosign Loop",
     "text": "Worked Example — The Cosign Loop\nQuestion asked: “What’s the TXA dose for GI bleeding?”\n\n\n\n\n\n\n\n\nStep\nCheck\nFinding\n\n\n\n\n1. Receipt\nSource, year, population\nCites CRASH-2 — a trauma trial\n\n\n2. Number\nDose or calculation?\nYes — Numbers Rule applies\n\n\n3. Premise\nDid the question assume something?\n“What’s the dose” assumed TXA was indicated\n\n\n4. Decision rule\nAny trigger fire?\nTwo: it’s a dose + wrong population\n\n\n\nResult: Don’t give it. HALT-IT (Lancet 2020): no benefit in GI bleeding, double the VTE. The question assumed an indication that doesn’t exist."
