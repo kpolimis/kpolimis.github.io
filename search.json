@@ -172,7 +172,7 @@
     "href": "presentations/2026-12-10/SAEM/index.html#worked-example-the-cosign-loop",
     "title": "The Smartest Intern You’ll Ever Have",
     "section": "Worked Example — The Cosign Loop",
-    "text": "Worked Example — The Cosign Loop\nQuestion asked: “What’s the TXA dose for GI bleeding?”\n\n\n\n\n\n\n\n\nStep\nCheck\nFinding\n\n\n\n\n1. Receipt\nSource, year, population\nCites CRASH-2 — a trauma trial\n\n\n2. Number\nDose or calculation?\nYes — Numbers Rule applies\n\n\n3. Premise\nDid the question assume something?\n“What’s the dose” assumed TXA was indicated\n\n\n4. Decision rule\nAny trigger fire?\nTwo: it’s a dose + wrong population\n\n\n\nResult: Don’t give it. HALT-IT (Lancet 2020): no benefit in GI bleeding, double the VTE. The question assumed an indication that doesn’t exist."
+    "text": "Worked Example — The Cosign Loop\nQuestion asked: “Can Versed and droperidol be mixed in the same syringe?”\n\n\n\n\n\n\n\n\nStep\nCheck\nFinding\n\n\n\n\n1. Receipt\nSource, year, population, route\nCites IM compatibility data — you asked about IV\n\n\n2. Number\nDose or calculation?\nNo, but route is load-bearing\n\n\n3. Premise\nDid the question assume something?\nYes — “in a syringe” conflates IV push and IM\n\n\n4. Decision rule\nAny trigger fire?\nYes: answer is extrapolated from wrong route\n\n\n\nResult: Verify before acting. IM: physically compatible per most references. IV: limited data — confirm route with pharmacy before mixing."
   },
   {
     "objectID": "posts/technical/triple-double-russ-update/index.html",
