@@ -2,6 +2,10 @@
 title: "The Smartest Intern You'll Ever Have"
 subtitle: "Quick Reference · Dec 10, 2026"
 format:
+  pdf:
+    geometry: margin=0.75in
+    fontsize: 10pt
+    colorlinks: true
   html:
     theme: default
 ---
@@ -64,13 +68,13 @@ Spot-check that the cited trial or guideline actually exists before acting — c
 
 ## Worked Example — The Cosign Loop
 
-**Question asked:** "What's the TXA dose for GI bleeding?"
+**Question asked:** "Can Versed and droperidol be mixed in the same syringe?"
 
 | Step | Check | Finding |
 |---|---|---|
-| 1. Receipt | Source, year, population | Cites CRASH-2 — a trauma trial |
-| 2. Number | Dose or calculation? | Yes — Numbers Rule applies |
-| 3. Premise | Did the question assume something? | "What's the dose" assumed TXA was indicated |
-| 4. Decision rule | Any trigger fire? | Two: it's a dose + wrong population |
+| 1. Receipt | Source, year, population, route | Cites IM compatibility data — you asked about IV |
+| 2. Number | Dose or calculation? | No, but route is load-bearing |
+| 3. Premise | Did the question assume something? | Yes — "in a syringe" conflates IV push and IM |
+| 4. Decision rule | Any trigger fire? | Yes: answer is extrapolated from wrong route |
 
-**Result:** Don't give it. HALT-IT (Lancet 2020): no benefit in GI bleeding, double the VTE. The question assumed an indication that doesn't exist.
+**Result:** Verify before acting. IM: physically compatible per most references. IV: limited data — confirm route with pharmacy before mixing.
