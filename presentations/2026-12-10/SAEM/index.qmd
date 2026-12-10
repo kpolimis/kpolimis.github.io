@@ -2,10 +2,6 @@
 title: "The Smartest Intern You'll Ever Have"
 subtitle: "Quick Reference · Dec 10, 2026"
 format:
-  pdf:
-    geometry: margin=0.75in
-    fontsize: 10pt
-    colorlinks: true
   html:
     theme: default
 ---
