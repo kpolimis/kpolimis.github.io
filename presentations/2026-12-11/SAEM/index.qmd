@@ -2,10 +2,6 @@
 title: "The Smartest Intern You'll Ever Have"
 subtitle: "Quick Reference · Dec 10, 2026"
 format:
-  pdf:
-    geometry: margin=0.75in
-    fontsize: 10pt
-    colorlinks: true
   html:
     theme: default
 ---
@@ -28,9 +24,12 @@ Answer:
 Source: (guideline or trial, with year)
 Population studied:
 Direct evidence or extrapolated:
+Is this intervention actually indicated for this population?
 If no guideline or trial specifies this, write "Not specified"
 instead of an answer.
 ```
+
+Spot-check that the cited trial or guideline actually exists before acting — citation fabrication is real.
 
 ---
 
@@ -39,7 +38,7 @@ instead of an answer.
 1. The answer involves a **dose, calculation, or drug interaction**
 2. The receipt says **"extrapolated," "not specified,"** or cites a population that isn't your patient's
 3. The cited evidence is **small, observational, or older than current guidelines**
-4. The answer would **change management** in a way you'd have to defend to an attending or pharmacist
+4. The answer would **change management** in a way you'd have to defend to a pharmacist or in peer review
 
 ---
 
@@ -49,7 +48,7 @@ instead of an answer.
 |---|---|
 | 🟢 **GREEN** — delegate freely | Differential · guideline narrative · mechanism · patient education |
 | 🟡 **YELLOW** — use with receipt | Dosing for a textbook patient · protocol lookup · drug-class comparison |
-| 🔴 **RED** — always verify independently | Specific dose / drip rate / calculation · drug interaction for *this* patient · off-label question · anything you'd defend |
+| 🔴 **RED** — always verify independently | Specific dose / drip rate / calculation · drug interaction for *this* patient · off-label question |
 
 **Anything yellow or red: full receipt + decision rule check.**
 
@@ -74,4 +73,4 @@ instead of an answer.
 | 3. Premise | Did the question assume something? | "What's the dose" assumed TXA was indicated |
 | 4. Decision rule | Any trigger fire? | Two: it's a dose + wrong population |
 
-**Result:** Verify before acting. HALT-IT (Lancet 2020): no mortality benefit in GI bleeding; more VTE.
+**Result:** Don't give it. HALT-IT (Lancet 2020): no benefit in GI bleeding, double the VTE. The question assumed an indication that doesn't exist.
