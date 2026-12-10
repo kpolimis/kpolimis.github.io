@@ -1,0 +1,77 @@
+---
+title: "The Smartest Intern You'll Ever Have"
+subtitle: "Quick Reference · Dec 10, 2026"
+format:
+  pdf:
+    geometry: margin=0.75in
+    fontsize: 10pt
+    colorlinks: true
+  html:
+    theme: default
+---
+
+## The Intern Metaphor
+
+AI aced med school. It hasn't graduated residency. **You're the supervisor.**
+
+It knows more facts than you. Its judgment still needs supervision. The question you ask is part of the answer you get.
+
+---
+
+## Receipt Template
+
+Add this below any question where it matters. Copy-paste ready.
+
+```
+Answer in this format:
+Answer:
+Source: (guideline or trial, with year)
+Population studied:
+Direct evidence or extrapolated:
+If no guideline or trial specifies this, write "Not specified"
+instead of an answer.
+```
+
+---
+
+## Decision Rule — Verify before acting if **any** trigger fires
+
+1. The answer involves a **dose, calculation, or drug interaction**
+2. The receipt says **"extrapolated," "not specified,"** or cites a population that isn't your patient's
+3. The cited evidence is **small, observational, or older than current guidelines**
+4. The answer would **change management** in a way you'd have to defend to an attending or pharmacist
+
+---
+
+## Delegation Map
+
+| Tier | Tasks |
+|---|---|
+| 🟢 **GREEN** — delegate freely | Differential · guideline narrative · mechanism · patient education |
+| 🟡 **YELLOW** — use with receipt | Dosing for a textbook patient · protocol lookup · drug-class comparison |
+| 🔴 **RED** — always verify independently | Specific dose / drip rate / calculation · drug interaction for *this* patient · off-label question · anything you'd defend |
+
+**Anything yellow or red: full receipt + decision rule check.**
+
+---
+
+## Two Non-Negotiable Rules
+
+**Numbers Rule** — Don't calculate with an LLM, even with "show your work." Use it to find the formula or reference, then compute with a calculator, dosing reference, Broselow tape, or pharmacist.
+
+**Patient data rule** — Don't paste identifiable patient information into tools your institution hasn't approved.
+
+---
+
+## Worked Example — The Cosign Loop
+
+**Question asked:** "What's the TXA dose for GI bleeding?"
+
+| Step | Check | Finding |
+|---|---|---|
+| 1. Receipt | Source, year, population | Cites CRASH-2 — a trauma trial |
+| 2. Number | Dose or calculation? | Yes — Numbers Rule applies |
+| 3. Premise | Did the question assume something? | "What's the dose" assumed TXA was indicated |
+| 4. Decision rule | Any trigger fire? | Two: it's a dose + wrong population |
+
+**Result:** Verify before acting. HALT-IT (Lancet 2020): no mortality benefit in GI bleeding; more VTE.
