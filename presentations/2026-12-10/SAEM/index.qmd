@@ -1,0 +1,76 @@
+---
+title: "The Smartest Intern You'll Ever Have"
+subtitle: "Quick Reference · Dec 10, 2026"
+format:
+  html:
+    theme: default
+---
+
+## The Intern Metaphor
+
+AI aced med school. It hasn't graduated residency. **You're the supervisor.**
+
+It knows more facts than you. Its judgment still needs supervision. The question you ask is part of the answer you get.
+
+---
+
+## Receipt Template
+
+Add this below any question where it matters. Copy-paste ready.
+
+```
+Answer in this format:
+Answer:
+Source: (guideline or trial, with year)
+Population studied:
+Direct evidence or extrapolated:
+Is this intervention actually indicated for this population?
+If no guideline or trial specifies this, write "Not specified"
+instead of an answer.
+```
+
+Spot-check that the cited trial or guideline actually exists before acting — citation fabrication is real.
+
+---
+
+## Decision Rule — Verify before acting if **any** trigger fires
+
+1. The answer involves a **dose, calculation, or drug interaction**
+2. The receipt says **"extrapolated," "not specified,"** or cites a population that isn't your patient's
+3. The cited evidence is **small, observational, or older than current guidelines**
+4. The answer would **change management** in a way you'd have to defend to a pharmacist or in peer review
+
+---
+
+## Delegation Map
+
+| Tier | Tasks |
+|---|---|
+| 🟢 **GREEN** — delegate freely | Differential · guideline narrative · mechanism · patient education |
+| 🟡 **YELLOW** — use with receipt | Dosing for a textbook patient · protocol lookup · drug-class comparison |
+| 🔴 **RED** — always verify independently | Specific dose / drip rate / calculation · drug interaction for *this* patient · off-label question |
+
+**Anything yellow or red: full receipt + decision rule check.**
+
+---
+
+## Two Non-Negotiable Rules
+
+**Numbers Rule** — Don't calculate with an LLM, even with "show your work." Use it to find the formula or reference, then compute with a calculator, dosing reference, Broselow tape, or pharmacist.
+
+**Patient data rule** — Don't paste identifiable patient information into tools your institution hasn't approved.
+
+---
+
+## Worked Example — The Cosign Loop
+
+**Question asked:** "Can Versed and droperidol be mixed in the same syringe?"
+
+| Step | Check | Finding |
+|---|---|---|
+| 1. Receipt | Source, year, population, route | Cites IM compatibility data — you asked about IV |
+| 2. Number | Dose or calculation? | No, but route is load-bearing |
+| 3. Premise | Did the question assume something? | Yes — "in a syringe" conflates IV push and IM |
+| 4. Decision rule | Any trigger fire? | Yes: answer is extrapolated from wrong route |
+
+**Result:** Verify before acting. IM: physically compatible per most references. IV: limited data — confirm route with pharmacy before mixing.
