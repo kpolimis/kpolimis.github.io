@@ -9,19 +9,8 @@ draft: false
 ---
 
 <!-- migrated from pelican: nba_mvp_comparisons-part_2.md -->
-
-<script type="text/x-mathjax-config">
-  MathJax.Hub.Config({
-  "HTML-CSS": {
-  styles: {
-  ".MathJax .mo, .MathJax .mi": {color: "black ! important"}}
-  },
-  tex2jax: {inlineMath: [['$','$'], ['\\\\(','\\\\)']],processEscapes: true}
-  });
-</script>
-
-<script type="text/javascript" src="http://cdn.mathjax.org/mathjax/latest/MathJax.js?config=TeX-AMS_HTML"></script>
-</head>
+<!-- Legacy pelican MathJax 2 HTTP-CDN script removed (#87): Quarto bundles
+     MathJax automatically when the page contains math. -->
 
 NBA MVP Comparisons - Part 2
 ============================

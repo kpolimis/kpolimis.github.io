@@ -21,8 +21,10 @@ HTML_CACHE = DATA_DIR / "html_cache" / "quarter"
 
 _NUMERIC_COLS = ["FT", "FTA", "FGA", "PTS", "AST", "TOV", "FT_pct", "TS_pct", "score_margin"]
 
-# Expected behavior: score_margin is None for PBP rows (box-score path only)
-_EXPECTED_ALL_NULL = {"score_margin"}
+# score_margin is now populated on PBP rows (derived from the PBP running
+# score, see fetch_quarter_splits._final_margin_from_pbp) — no column is
+# expected to be all-null anymore.
+_EXPECTED_ALL_NULL: set[str] = set()
 
 _CLASSIFIER_CASES = [
     # (play_text, last_name, first_name, expected)
@@ -246,9 +248,7 @@ def _audit_file(path: pathlib.Path, error_on_missing: bool = False) -> int:
     print(f"{'Column':<16} {'Null%':>7} {'Zero%':>7} {'Mean':>10} {'p50':>10}  Flag")
     print("-" * 60)
 
-    # score_margin is expected all-null only when no box-fallback ("full") rows exist
-    has_full_rows = "quarter" in df.columns and (df["quarter"].astype(str) == "full").any()
-    expected_all_null = _EXPECTED_ALL_NULL if not has_full_rows else set()
+    expected_all_null = _EXPECTED_ALL_NULL
 
     for col in _NUMERIC_COLS:
         if col not in df.columns:

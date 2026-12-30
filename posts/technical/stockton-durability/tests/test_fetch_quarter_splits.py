@@ -281,6 +281,112 @@ class TestParsePbpMultiQuarter:
         assert ot_rows[0]["PTS"] == 2
 
 
+class TestPbpScoreMargin:
+    """score_margin derived from the PBP running-score column (#61)."""
+
+    def _make_scored_html(self, final_score: str = "88-95") -> str:
+        rows = [
+            '<tr><td colspan="6">Start of 1st quarter</td></tr>',
+            "<tr><td>11:59</td><td>John Stockton makes free throw 1 of 2</td><td>0-1</td><td></td></tr>",
+            '<tr><td colspan="6">Start of 4th quarter</td></tr>',
+            f"<tr><td>0:01</td><td>John Stockton makes 2-pt jump shot from 8 ft</td><td>{final_score}</td><td></td></tr>",
+        ]
+        table_html = f'<table id="pbp">{"".join(rows)}</table>'
+        return f"<html><body>{table_html}</body></html>"
+
+    def test_margin_populated_on_pbp_rows(self):
+        html = self._make_scored_html("88-95")
+        rows = fqs.parse_pbp_quarters(
+            html, "stockjo01", "John Stockton", "G1", 2000, None, "stockton_34_40"
+        )
+        assert len(rows) == 2
+        assert all(r["score_margin"] == pytest.approx(7.0) for r in rows)
+
+    def test_margin_is_absolute(self):
+        html = self._make_scored_html("102-91")
+        rows = fqs.parse_pbp_quarters(
+            html, "stockjo01", "John Stockton", "G1", 2000, None, "stockton_34_40"
+        )
+        assert rows[0]["score_margin"] == pytest.approx(11.0)
+
+    def test_margin_uses_last_score(self):
+        """Margin must come from the final score row, not an earlier one."""
+        rows_html = [
+            '<tr><td colspan="6">Start of 1st quarter</td></tr>',
+            "<tr><td>11:59</td><td>John Stockton makes free throw 1 of 2</td><td>20-0</td><td></td></tr>",
+            "<tr><td>0:01</td><td>Karl Malone makes 2-pt jump shot from 8 ft</td><td>97-99</td><td></td></tr>",
+        ]
+        html = f'<html><body><table id="pbp">{"".join(rows_html)}</table></body></html>'
+        rows = fqs.parse_pbp_quarters(
+            html, "stockjo01", "John Stockton", "G1", 2000, None, "stockton_34_40"
+        )
+        assert rows[0]["score_margin"] == pytest.approx(2.0)
+
+    def test_no_parseable_score_gives_none(self):
+        rows_html = [
+            '<tr><td colspan="6">Start of 1st quarter</td></tr>',
+            "<tr><td>11:59</td><td>John Stockton makes free throw 1 of 2</td><td>n/a</td><td></td></tr>",
+        ]
+        html = f'<html><body><table id="pbp">{"".join(rows_html)}</table></body></html>'
+        rows = fqs.parse_pbp_quarters(
+            html, "stockjo01", "John Stockton", "G1", 2000, None, "stockton_34_40"
+        )
+        assert rows[0]["score_margin"] is None
+
+
+class TestRealSixColumnLayout:
+    """Real BRef PBP rows have 6 cells: time | v_play | v_pts | score | h_pts | h_play.
+
+    The pre-fix parser read tds[3] (the score cell) as the home play, silently
+    dropping every home-team play and leaving score_margin unset.
+    """
+
+    def _make_html(self) -> str:
+        rows = [
+            '<tr><td colspan="6">Start of 1st quarter</td></tr>',
+            "<tr><td>11:59</td><td></td><td></td><td>0-2</td><td>+2</td>"
+            "<td>John Stockton makes 2-pt jump shot from 15 ft</td></tr>",
+            "<tr><td>5:00</td><td>Grant Hill makes 3-pt jump shot from 24 ft</td><td>+3</td>"
+            "<td>3-2</td><td></td><td></td></tr>",
+            "<tr><td>0:01</td><td></td><td></td><td>97-99</td><td></td>"
+            "<td>Defensive rebound by Team</td></tr>",
+        ]
+        table_html = f'<table id="pbp">{"".join(rows)}</table>'
+        return f"<html><body>{table_html}</body></html>"
+
+    def test_home_play_counted(self):
+        rows = fqs.parse_pbp_quarters(
+            self._make_html(), "stockjo01", "John Stockton", "G1", 2000, None, "stockton_34_40"
+        )
+        assert len(rows) == 1
+        assert rows[0]["FGA"] == 1
+        assert rows[0]["PTS"] == 2
+
+    def test_visitor_play_counted(self):
+        rows = fqs.parse_pbp_quarters(
+            self._make_html(), "hillgr01", "Grant Hill", "G1", 2000, None, "other"
+        )
+        assert len(rows) == 1
+        assert rows[0]["FGA"] == 1
+        assert rows[0]["PTS"] == 3
+
+    def test_score_cell_not_misread_as_home_play(self):
+        """The score cell (tds[3]) must never be fed to the play classifier."""
+        rows = fqs.parse_pbp_quarters(
+            self._make_html(), "stockjo01", "John Stockton", "G1", 2000, None, "stockton_34_40"
+        )
+        # One 2-pt make only — no spurious increments from '0-2'/'3-2' cells
+        assert rows[0]["FT"] == 0
+        assert rows[0]["FTA"] == 0
+        assert rows[0]["TOV"] == 0
+
+    def test_margin_from_six_column_score(self):
+        rows = fqs.parse_pbp_quarters(
+            self._make_html(), "stockjo01", "John Stockton", "G1", 2000, None, "stockton_34_40"
+        )
+        assert rows[0]["score_margin"] == pytest.approx(2.0)
+
+
 class TestParseSeasonRange:
     def test_valid_range(self):
         assert fqs._parse_season_range("1996-2003") == (1996, 2003)
@@ -355,3 +461,49 @@ class TestFetchWithRetry404:
         assert result == "<html>ok</html>"
         assert len(calls) == 2
         assert cache_path.exists()
+
+
+class TestForceReparse:
+    """Issue #79: --force-reparse clears done_games without deleting the parquet."""
+
+    def _setup(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(fqs, "DATA_DIR", tmp_path)
+        existing = pd.DataFrame([{"player_id": "p1", "game_id": "G1", "FGA": 0}])
+        existing.to_parquet(tmp_path / "out.parquet", index=False)
+        index = pd.DataFrame(
+            [
+                {
+                    "player_id": "p1",
+                    "player_name": "P One",
+                    "game_id": "G1",
+                    "season": 2000,
+                    "Date": pd.Timestamp("2000-01-01"),
+                }
+            ]
+        )
+        monkeypatch.setattr(fqs, "build_player_game_index", lambda *a, **k: index)
+        seen: dict = {}
+
+        def fake_fetch(grow, done_games, new_requests, cache_hits):
+            seen["done_games"] = set(done_games)
+            if (grow["player_id"], grow["game_id"]) in done_games:
+                return [], 0, 0
+            return [{"player_id": "p1", "game_id": "G1", "FGA": 5}], 0, 1
+
+        monkeypatch.setattr(fqs, "_fetch_game_rows", fake_fetch)
+        return seen
+
+    def test_force_reparse_clears_done_games_and_overwrites(self, tmp_path, monkeypatch):
+        seen = self._setup(tmp_path, monkeypatch)
+        out = fqs.fetch_quarter_splits(["p1"], "out.parquet", None, force_reparse=True)
+        assert seen["done_games"] == set()
+        # Re-parsed row replaces the stale one instead of duplicating it
+        assert len(out) == 1
+        assert out.iloc[0]["FGA"] == 5
+
+    def test_default_respects_done_games(self, tmp_path, monkeypatch):
+        seen = self._setup(tmp_path, monkeypatch)
+        out = fqs.fetch_quarter_splits(["p1"], "out.parquet", None)
+        assert seen["done_games"] == {("p1", "G1")}
+        assert len(out) == 1
+        assert out.iloc[0]["FGA"] == 0  # stale row kept; nothing re-fetched

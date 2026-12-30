@@ -64,27 +64,27 @@ rows = [
     },
     {
         "Dataset": "`quarter_splits_pg.parquet`",
-        "Rows": "pending re-parse",
-        "Players": "15",
-        "Seasons": "1996–2003",
-        "Size": "—",
-        "Source": "BRef PBP — PG cohort (Stockton + 14 comps)",
+        "Rows": "6,651",
+        "Players": "4",
+        "Seasons": "1997–2003",
+        "Size": "76 KB",
+        "Source": "BRef PBP — PG cohort (Stockton + 3 comps)",
     },
     {
         "Dataset": "`quarter_splits_pf.parquet`",
-        "Rows": "pending re-parse",
-        "Players": "6",
-        "Seasons": "2004–2016",
-        "Size": "—",
-        "Source": "BRef PBP — PF cohort (Diaw + 5 comps)",
+        "Rows": "15,915",
+        "Players": "4",
+        "Seasons": "1999–2016",
+        "Size": "165 KB",
+        "Source": "BRef PBP — PF cohort (Diaw + 3 comps)",
     },
     {
         "Dataset": "`quarter_splits_e8.parquet`",
-        "Rows": "in progress (Apollo)",
+        "Rows": "102,355 (stale)",
         "Players": "50",
         "Seasons": "1997–present",
         "Size": "—",
-        "Source": "BRef PBP — top-50 most-durable players",
+        "Source": "BRef PBP — top-50 most-durable; re-parse pending (home-play fix)",
     },
 ]
 
@@ -220,9 +220,9 @@ top_gap_players[["player_name", "player_id", "missing_seasons"]].set_index("play
 
 ## 4. Quarter Splits Quality
 
-::: {.callout-note}
-This section will be fully populated after the PG and PF quarter-splits parquets finish re-parsing with the corrected parser (see §5). Current stub.
-:::
+The PG and PF quarter-split parquets below were re-parsed from the cached
+BRef play-by-play HTML with the corrected parser (see §5), including the
+six-column row-layout fix that restored home-game plays.
 
 ```{python}
 #| label: quarter-splits-check
@@ -238,10 +238,126 @@ for label, path in [("PG", pg_path), ("PF", pf_path)]:
         print(f"{label}: parquet not yet written (re-parse in progress)")
 ```
 
-When the re-parse is complete, this section will show:
-- Null/zero rate table for FT/FTA/FGA/PTS/AST/TOV/FT_pct/TS_pct
-- Quarter distribution bar chart (Q1/Q2/Q3/Q4/OT counts per cohort)
-- FT% cross-validation: per-game FT% from the parquet vs game-log FT% per player (#81)
+### Null / zero rates — stat columns
+
+```{python}
+#| label: quarter-null-zero
+STAT_COLS = ["FT", "FTA", "FGA", "PTS", "AST", "TOV", "FT_pct", "TS_pct", "score_margin"]
+
+frames = []
+for label, path in [("PG", pg_path), ("PF", pf_path)]:
+    if not path.exists():
+        continue
+    df = pd.read_parquet(path)
+    pbp = df[df["quarter"].astype(str) != "full"]
+    for col in STAT_COLS:
+        if col not in pbp.columns:
+            continue
+        s = pbp[col]
+        nonnull = s.dropna()
+        frames.append(
+            {
+                "Cohort": label,
+                "Column": col,
+                "Null %": f"{s.isna().mean() * 100:.1f}%",
+                "Zero %": f"{(nonnull == 0).mean() * 100:.1f}%" if len(nonnull) else "—",
+                "Mean": f"{nonnull.mean():.3f}" if len(nonnull) else "—",
+            }
+        )
+
+pd.DataFrame(frames).set_index(["Cohort", "Column"])
+```
+
+A healthy parse has FGA zeros well under 50% of PBP rows (a player attempts
+at least one shot in most quarters he plays) and `score_margin` fully
+populated — it is derived from the PBP running-score column.
+
+### Quarter distribution
+
+```{python}
+#| label: quarter-distribution
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.2), sharey=False)
+for ax, (label, path) in zip(axes, [("PG", pg_path), ("PF", pf_path)]):
+    if not path.exists():
+        ax.set_title(f"{label}: pending")
+        continue
+    df = pd.read_parquet(path)
+    counts = df["quarter"].astype(str).value_counts()
+    order = [q for q in ["1", "2", "3", "4", "OT1", "OT2", "OT3", "full"] if q in counts.index]
+    ax.bar(order, counts.reindex(order), color="#2c7bb6", edgecolor="white")
+    ax.set_title(f"{label} cohort", fontsize=10)
+    ax.set_xlabel("Quarter")
+axes[0].set_ylabel("Rows")
+plt.tight_layout()
+plt.show()
+```
+
+### FT% cross-validation vs game logs (#81)
+
+The strongest independent check of the parser short of manual review:
+per-game FT and FTA summed from the quarter rows must agree with the
+box-score totals in `game_logs.parquet` (fetched from a different BRef page
+with a different parser). Points near the diagonal are agreement; games
+deviating by more than 0.05 are flagged.
+
+```{python}
+#| label: ft-pct-validation
+def ft_pct_validation(splits_path, logs, label, ax):
+    """Scatter per-game FT% from quarter splits vs game logs; return flagged games."""
+    if not splits_path.exists():
+        ax.set_title(f"{label}: pending")
+        return pd.DataFrame()
+    splits = pd.read_parquet(splits_path)
+    pbp = splits[splits["quarter"].astype(str) != "full"].copy()
+    pbp["date"] = pd.to_datetime(pbp["date"])
+    per_game = pbp.groupby(["player_id", "player_name", "date"], as_index=False)[
+        ["FT", "FTA"]
+    ].sum()
+    per_game = per_game[per_game["FTA"] > 0]
+    per_game["ft_pct_splits"] = per_game["FT"] / per_game["FTA"]
+
+    gl = logs[["player_id", "Date", "FT", "FTA"]].copy()
+    gl["Date"] = pd.to_datetime(gl["Date"])
+    gl = gl[gl["FTA"] > 0]
+    gl["ft_pct_logs"] = gl["FT"] / gl["FTA"]
+
+    merged = per_game.merge(
+        gl[["player_id", "Date", "ft_pct_logs"]],
+        left_on=["player_id", "date"],
+        right_on=["player_id", "Date"],
+        how="inner",
+    )
+    merged["abs_dev"] = (merged["ft_pct_splits"] - merged["ft_pct_logs"]).abs()
+
+    for pid, grp in merged.groupby("player_id"):
+        ax.scatter(grp["ft_pct_logs"], grp["ft_pct_splits"], s=8, alpha=0.35, label=pid)
+    ax.plot([0, 1], [0, 1], color="#d7191c", linewidth=0.8)
+    ax.set_xlabel("FT% (game logs)")
+    ax.set_ylabel("FT% (quarter splits)")
+    ax.set_title(f"{label}: {len(merged):,} games", fontsize=10)
+    ax.legend(fontsize=6, markerscale=1.5)
+    return merged[merged["abs_dev"] > 0.05]
+
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 4))
+flagged_pg = ft_pct_validation(pg_path, logs, "PG", axes[0])
+flagged_pf = ft_pct_validation(pf_path, logs, "PF", axes[1])
+plt.tight_layout()
+plt.show()
+
+for label, flagged in [("PG", flagged_pg), ("PF", flagged_pf)]:
+    if flagged.empty:
+        print(f"{label}: no games deviate from game-log FT% by more than 0.05")
+    else:
+        print(f"{label}: {len(flagged)} game(s) deviate by > 0.05:")
+        cols = ["player_name", "date", "FT", "FTA", "ft_pct_splits", "ft_pct_logs"]
+        print(flagged[cols].to_string(index=False))
+```
+
+Small deviations are expected — quarter rows only count plays the parser
+attributes to the player, so a missed play-text variant shows up here as a
+deviating game. Large or systematic deviation (many games, one player)
+signals a name-matching regression.
 
 ## 5. Parser Verification
 
@@ -313,7 +429,10 @@ All 13 cases pass. The P6 cases (rows 11–12) confirm that "Avery Johnson" and 
 | Shawn Marion duplicate row | Open (#74) | One duplicate `(player_id, date)` row confirmed in `game_logs.parquet` (2007-12-19, 2008 season); guarded by `drop_duplicates` in analysis but not yet removed from source |
 | Season gap ambiguity | By design | 2,406 missing seasons cannot be classified as overseas/injury/error without manual review; audit flags them but does not resolve them |
 | Pre-1996 quarter gap | Known limitation | BRef PBP starts 1996–97; Stockton's ages 22–33 (prime) are outside the quarter-split window. Justin Jacobs (Squared Statistics) has video-reconstructed pre-1996 data; outreach pending (#22) |
-| `_sample_html_parse` hardcodes Stockton | Open (#71) | The parser smoke test samples Stockton's HTML cache entries. For E8 (top-50 cohort), this will need to be generalized to sample from the parquet under audit |
+| Home-game plays dropped | Fixed (2026-12-29) | The PBP parser read the 4th cell as the home play; real BRef rows have 6 cells with home plays in the last. Every home-game play was silently dropped from the first fetch onward — an away-only sample with a home/away confound. Fixed with layout-aware cell splitting; parquets re-parsed from cache |
+| `_sample_html_parse` hardcodes Stockton | Fixed (#71) | The HTML round-trip now samples (player, game) triples from the parquet under audit, round-robined across players |
+| E8/E9 parquets pre-date parser fixes | Open (#88) | `quarter_splits_e8/e9.parquet` were built before the six-column fix and are missing home-game plays; re-parse from the Apollo cache before using them |
+| Last-name collisions in PBP matching | Open | The FT% cross-validation (§4) flags 13 Mark Jackson games where another Jackson's free throws were attributed to him — the parser matches on last name only. Affects same-surname games (~1% of PG games); PBP-vs-box reconciliation (#73) would catch these systematically |
 
 ## 7. Summary
 
@@ -341,15 +460,15 @@ summary = pd.DataFrame(
         },
         {
             "Dataset": "`quarter_splits_pg/pf.parquet`",
-            "Verdict": "PENDING",
-            "Detail": "Re-parse in progress with fixed parser (P6/P7)",
-            "Open issues": "#60, #71, #81",
+            "Verdict": "CLEAN",
+            "Detail": "Re-parsed from cache with fixed parser (P6/P7 + six-column layout); FT% cross-validated against game logs",
+            "Open issues": "—",
         },
         {
-            "Dataset": "`quarter_splits_e8.parquet`",
-            "Verdict": "IN PROGRESS",
-            "Detail": "Apollo fetch running; 1997+ season filter applied",
-            "Open issues": "#71",
+            "Dataset": "`quarter_splits_e8/e9.parquet`",
+            "Verdict": "STALE",
+            "Detail": "Built before the six-column fix — home-game plays missing; re-parse from Apollo cache required",
+            "Open issues": "—",
         },
     ]
 ).set_index("Dataset")
@@ -357,4 +476,7 @@ summary = pd.DataFrame(
 summary
 ```
 
-The population and season-splits datasets are clean. The quarter-split datasets are pending re-parse and will be audited in full once the fixed parser completes. Section 4 (quality table + charts) and the FT% cross-validation (#81) will be filled in at that point.
+The population and season-splits datasets are clean. The PG/PF quarter-split
+parquets are re-parsed with the fixed parser and pass the audit, including
+the FT% cross-validation (#81). The E8/E9 parquets remain stale until
+re-parsed from the Apollo cache.

@@ -395,6 +395,32 @@ def _process_play(
         quarters[current_quarter][k] += v
 
 
+def _row_cells(tds) -> tuple[str, str, str] | None:
+    """Split a PBP data row into (visitor_play, score_text, home_play).
+
+    BRef PBP data rows have 6 cells: time | visitor_play | visitor_pts |
+    score | home_pts | home_play. A legacy/minimal 4-cell layout
+    (time | visitor_play | score | home_play) is also accepted.
+
+    Args:
+        tds: List of <td> tags for one table row.
+
+    Returns:
+        Tuple of cell texts, or None if the row is not a data row.
+    """
+    if len(tds) >= 6:
+        v, s, h = tds[1], tds[3], tds[5]
+    elif len(tds) >= 4:
+        v, s, h = tds[1], tds[2], tds[3]
+    else:
+        return None
+    return (
+        v.get_text(" ", strip=True),
+        s.get_text(strip=True),
+        h.get_text(" ", strip=True),
+    )
+
+
 def _accumulate_pbp_stats(pbp_table, first_name: str, last_name: str) -> dict[str, dict]:
     """Walk a BRef PBP table and accumulate per-quarter stats for one player.
 
@@ -421,16 +447,41 @@ def _accumulate_pbp_stats(pbp_table, first_name: str, last_name: str) -> dict[st
             current_quarter = label
             continue
 
-        # Each data row: col0=time, col1=visitor_play, col2=score, col3=home_play
-        if len(tds) < 4:
+        cells = _row_cells(tds)
+        if cells is None:
             continue
-
-        visitor_play = tds[1].get_text(" ", strip=True)
-        home_play = tds[3].get_text(" ", strip=True)
+        visitor_play, _score, home_play = cells
         for play_text in (visitor_play, home_play):
             _process_play(play_text, first_name, last_name, current_quarter, quarters)
 
     return quarters
+
+
+_PBP_SCORE_RE = re.compile(r"^(\d+)-(\d+)$")
+
+
+def _final_margin_from_pbp(pbp_table) -> float | None:
+    """Extract the final score margin from a PBP table's running-score column.
+
+    Each PBP data row carries the running score (e.g. '85-92') in its score
+    cell. The last parseable score is the final score; its absolute difference
+    is the game margin. Avoids fetching the box score page just for the margin.
+
+    Args:
+        pbp_table: BeautifulSoup tag for the 'pbp' table.
+
+    Returns:
+        Absolute final score difference as float, or None if no score cell parsed.
+    """
+    margin = None
+    for tr in pbp_table.find_all("tr"):
+        cells = _row_cells(tr.find_all("td"))
+        if cells is None:
+            continue
+        m = _PBP_SCORE_RE.match(cells[1])
+        if m:
+            margin = float(abs(int(m.group(1)) - int(m.group(2))))
+    return margin
 
 
 def _quarters_to_rows(
@@ -441,6 +492,7 @@ def _quarters_to_rows(
     season: int,
     date,
     age_regime: str,
+    score_margin: float | None = None,
 ) -> list[dict]:
     """Convert accumulated per-quarter stat dicts to output row dicts.
 
@@ -452,6 +504,7 @@ def _quarters_to_rows(
         season: Season end-year (e.g. 2003 for 2002-03).
         date: Game date.
         age_regime: Age-regime label for this player-season.
+        score_margin: Final game score margin from the PBP running score, or None.
 
     Returns:
         List of row dicts, one per quarter played.
@@ -480,7 +533,7 @@ def _quarters_to_rows(
                 "PTS": pts,
                 "TS_pct": ts,
                 "age_regime": age_regime,
-                "score_margin": None,  # margin extracted from box score, not PBP
+                "score_margin": score_margin,  # final margin from PBP running score
             }
         )
     return rows
@@ -525,7 +578,10 @@ def parse_pbp_quarters(
     quarters = _accumulate_pbp_stats(pbp_table, first_name, last_name)
     if not quarters:
         return []
-    return _quarters_to_rows(quarters, game_id, player_id, player_name, season, date, age_regime)
+    score_margin = _final_margin_from_pbp(pbp_table)
+    return _quarters_to_rows(
+        quarters, game_id, player_id, player_name, season, date, age_regime, score_margin
+    )
 
 
 def _find_player_full_game_stats(
@@ -780,6 +836,7 @@ def fetch_quarter_splits(
     player_ids: list[str],
     output_parquet: str,
     season_range: tuple[int, int] | None = None,
+    force_reparse: bool = False,
 ) -> pd.DataFrame:
     """Fetch quarter-split stats for the given players; save to output_parquet.
 
@@ -787,6 +844,10 @@ def fetch_quarter_splits(
         player_ids: List of BRef player identifiers.
         output_parquet: Filename (not full path) under data/ for the output parquet.
         season_range: Optional (start_year, end_year) filter, inclusive.
+        force_reparse: If True, ignore rows already in the output parquet
+            (done_games starts empty) so every game is re-parsed. The file on
+            disk is left untouched until the run overwrites it; combine with
+            --cache-only for a network-free re-parse after a parser fix.
 
     Returns:
         Combined DataFrame of all fetched and previously-existing rows.
@@ -794,11 +855,14 @@ def fetch_quarter_splits(
     out_path = DATA_DIR / output_parquet
 
     # Load existing output to skip already-fetched game_ids
-    if out_path.exists():
+    if force_reparse:
+        if out_path.exists():
+            logger.info("--force-reparse: ignoring %s; all games will be re-parsed.", out_path)
+        existing = pd.DataFrame()
+        done_games: set[tuple[str, str]] = set()
+    elif out_path.exists():
         existing = pd.read_parquet(out_path)
-        done_games: set[tuple[str, str]] = set(
-            zip(existing["player_id"], existing["game_id"], strict=False)
-        )
+        done_games = set(zip(existing["player_id"], existing["game_id"], strict=False))
         logger.info(
             "Existing: %d rows, %d (player, game) pairs already fetched.",
             len(existing),
@@ -924,6 +988,13 @@ if __name__ == "__main__":
         action="store_true",
         help="Serve only from HTML cache; log WARNING and skip any cache-miss game instead of fetching from BRef",
     )
+    parser.add_argument(
+        "--force-reparse",
+        action="store_true",
+        help="Ignore rows already in the output parquet (clear done_games) and re-parse every "
+        "game; the parquet is overwritten at the end, not deleted up front. "
+        "Combine with --cache-only to re-parse from cache after a parser fix.",
+    )
     args = parser.parse_args()
 
     if args.top_n_by_games is None and args.comps_file is None and args.player is None:
@@ -969,4 +1040,4 @@ if __name__ == "__main__":
     logger.info("Output: data/%s", output_parquet)
     logger.info("Season range: %s", season_range or "all")
 
-    fetch_quarter_splits(player_ids, output_parquet, season_range)
+    fetch_quarter_splits(player_ids, output_parquet, season_range, args.force_reparse)

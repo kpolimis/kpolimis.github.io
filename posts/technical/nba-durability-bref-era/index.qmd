@@ -1,0 +1,163 @@
+---
+title: "Who Is the Most Durable NBA Player of the Modern Era?"
+description: "Career durability across every position for 456 complete BRef-era careers (1980–2010 debuts, ≥600 games). Where Stockton and Diaw land when the reference class is everyone."
+author: "Kivan Polimis"
+date: "2026-12-29"
+draft: true
+jupyter: blog
+categories: [NBA, statistics, sports analytics, durability, population study]
+execute:
+  freeze: true
+---
+
+```{python}
+#| echo: false
+#| output: false
+%matplotlib inline
+import pathlib, sys
+import matplotlib.pyplot as plt
+sys.path.insert(0, str(pathlib.Path("../stockton-durability/")))
+DATA_DIR = pathlib.Path("../stockton-durability/data")
+```
+
+## From Position-Matched to Everyone
+
+The earlier posts in this series worked hard to keep the reference class honest. The [Stockton post](../stockton-durability/index.qmd) compared point guards to point guards; the [population post](../nba-durability-population/index.qmd) widened the lens to 738 long-career players but kept the framing centered on two names. This post asks the question those designs deliberately deferred: across every position, among players whose *entire* career sits inside Basketball-Reference's modern game-log coverage, who missed the fewest games?
+
+The question sounds like trivia, but the design choices behind it are doing real statistical work. A durability ranking is only as honest as its cohort definition, and three choices matter here: (1) only complete careers, so no active player gets credit for games he has not yet had the chance to miss; (2) a 600-game floor, so the ranking is not dominated by short careers that ended before injuries could accumulate; (3) no position filter, which turns position from a matching variable into something we can measure directly.
+
+## Cohort Definition
+
+Starting from the 2,067-player population fetch (1980–2010 debuts, all positions), a player qualifies if his last active season is 2024 or earlier — a two-season buffer that treats him as retired rather than merely injured or overseas — and he logged at least 600 active games. That yields **456 complete careers**.
+
+```{python}
+#| echo: true
+#| code-fold: true
+#| label: cohort-build
+import pandas as pd
+from analyze_durability import compute_e1, _parse_mp
+
+# analyze_durability sets the Agg backend at import (for headless script runs);
+# switch back so figures render inline in this document
+plt.switch_backend("module://matplotlib_inline.backend_inline")
+
+logs = pd.read_parquet(DATA_DIR / "game_logs.parquet")
+logs["mp_float"] = logs["MP"].apply(_parse_mp)
+logs = logs[logs["mp_float"].notna()].copy()
+cohort = pd.read_csv(DATA_DIR / "population_cohort.csv")
+
+last_season = logs.groupby("player_id")["season"].max()
+retired = set(last_season[last_season <= 2024].index)
+game_counts = logs.groupby("player_id").size()
+eligible = set(game_counts[game_counts >= 600].index) & retired
+
+df = logs[logs["player_id"].isin(eligible)]
+summary, _ = compute_e1(df, None)
+summary["position"] = summary["player_id"].map(cohort.set_index("player_id")["position"])
+summary["primary_pos"] = summary["position"].str[0]
+print(f"{summary.shape[0]} players; positions: {summary['primary_pos'].value_counts().to_dict()}")
+```
+
+The durability metric is the series workhorse: **games missed per 82**, computed season by season against each season's scheduled length (so the 1999 and 2012 lockouts do not count as missed games) and normalized to an 82-game season. Seasons a player sat out entirely are invisible to BRef game logs and therefore to this metric — more on that in the limitations.
+
+## The Distribution
+
+```{python}
+#| echo: false
+#| label: fig-e1-dist
+#| fig-cap: "Games missed per 82 across 456 complete BRef-era careers, colored by primary position. Stockton, Diaw, and cohort leader A.C. Green labeled."
+#| fig-alt: "Stacked histogram of games missed per 82, colored by guard/forward/center. Right-skewed with most players between 7 and 24. Arrows mark A.C. Green at 0.21, John Stockton at 1.18, and Boris Diaw at 4.93."
+fig, ax = plt.subplots(figsize=(9, 4.5))
+bins = 45
+groups = [("G", "#2c7bb6", "Guard"), ("F", "#fdae61", "Forward"), ("C", "#d7191c", "Center")]
+ax.hist(
+    [summary.loc[summary["primary_pos"] == g, "games_missed_per_82"] for g, _, _ in groups],
+    bins=bins, stacked=True,
+    color=[c for _, c, _ in groups], label=[lbl for _, _, lbl in groups],
+    edgecolor="white", linewidth=0.3,
+)
+
+for pid, label, y_frac in [("greenac01", "A.C. Green (0.21)", 0.82),
+                           ("stockjo01", "John Stockton (1.18)", 0.62),
+                           ("diawbo01", "Boris Diaw (4.93)", 0.42)]:
+    row = summary[summary["player_id"] == pid]
+    if not row.empty:
+        x = row["games_missed_per_82"].iloc[0]
+        ax.annotate(label, xy=(x, 0), xytext=(x + 1.5, ax.get_ylim()[1] * y_frac),
+                    arrowprops=dict(arrowstyle="->", color="#333", lw=0.9), fontsize=9)
+
+ax.set_xlabel("Games missed per 82 (career)")
+ax.set_ylabel("Players")
+ax.legend(title="Primary position")
+plt.tight_layout()
+plt.show()
+```
+
+The distribution is right-skewed: the median player in this cohort missed about 14.8 games per 82 — roughly 18% of the schedule — while the 90th percentile missed more than 24. Durable careers cluster tightly at the left edge, and the gap between the leader and the field is not subtle.
+
+## The Most (and Least) Durable Careers
+
+```{python}
+#| echo: false
+#| label: top-bottom-tables
+cols = ["player_name", "position", "games_missed_per_82", "active_games", "career_seasons"]
+top10 = summary.head(10)[cols].reset_index(drop=True)
+top10.index += 1
+top10.columns = ["Player", "Pos", "Missed / 82", "Active games", "Seasons"]
+top10.round({"Missed / 82": 2})
+```
+
+A.C. Green leads at **0.21 games missed per 82** — he played 1,192 consecutive games across 15 seasons, an NBA record, and the "Iron Man" nickname was not a marketing invention. Stockton is second at 1.18, Gary Payton third at 1.63. The top ten is not a guard list: it includes two forward-centers (Green, Thurl Bailey), a center (Mark Eaton), and Karl Malone, which suggests elite durability is a player trait before it is a position trait — even though position matters on average, as the next section shows.
+
+```{python}
+#| echo: false
+#| label: bottom-table
+bottom10 = summary.tail(10)[cols].reset_index(drop=True)
+bottom10.index += 447
+bottom10.columns = ["Player", "Pos", "Missed / 82", "Active games", "Seasons"]
+bottom10.round({"Missed / 82": 2})
+```
+
+The bottom of the table is instructive in a different way. These are not failed careers — every player here logged 600+ games, and the list includes an MVP (Derrick Rose) and a #1 overall pick (Andrew Bogut). Missing 30+ games per 82 for a decade and a half *while remaining employable* is its own kind of signal: teams kept paying for the games these players could give. Udonis Haslem's 38.5 reflects his final seasons as a seldom-used veteran presence, which is availability of a different sort — a roster-construction choice, not an injury record. The metric cannot tell those apart, a limitation worth keeping in view.
+
+## Position Is a Real Confound — Measured
+
+```{python}
+#| echo: false
+#| label: position-medians
+med = (
+    summary.groupby("primary_pos")["games_missed_per_82"]
+    .agg(Median="median", Mean="mean", Players="count")
+    .round(2)
+    .reindex(["G", "F", "C"])
+)
+med.index = ["Guard", "Forward", "Center"]
+med
+```
+
+Centers in this cohort miss a median of 17.1 games per 82; guards, 14.0. The three-games-per-season gap is consistent with the standard story — bigger bodies absorb more structural load, and big-man injuries (feet, knees, backs) cost more games — though this cohort cannot isolate the mechanism. What the gap does establish is that the position-matched design of the earlier posts was not methodological decoration. For instance, comparing Stockton against a mixed-position field flatters him by roughly the guard-center median gap before any individual comparison starts; comparing him against guards only, as the original post did, removes that subsidy. That his ranking survives either way is the point of running both designs.
+
+## Where Stockton and Diaw Land
+
+```{python}
+#| echo: false
+#| label: percentile-ranks
+for pid, name in [("stockjo01", "John Stockton"), ("diawbo01", "Boris Diaw")]:
+    row = summary[summary["player_id"] == pid]
+    v = row["games_missed_per_82"].iloc[0]
+    rank = int((summary["games_missed_per_82"] < v).sum()) + 1
+    pct = (summary["games_missed_per_82"] < v).mean() * 100
+    print(f"{name}: {v:.2f} missed/82 — rank {rank}/456, {pct:.1f}th percentile")
+```
+
+Stockton ranks **2nd of 456** (0.2nd percentile): across every position and every complete modern career of 600+ games, exactly one player — A.C. Green — missed games at a lower rate. Diaw ranks 18th (3.7th percentile), in the top 4% of the broadest reference class this data can construct. The position-matched posts asked whether these two players were unusual among their peers; this cohort answers a stronger question. They are unusual among everyone.
+
+## Limitations
+
+Three caveats bound what this ranking can claim. First, **selection on the outcome**: the 600-game floor conditions on surviving long enough to qualify, so the cohort systematically excludes careers durability problems ended early — Sam Bowie never gets the chance to appear in the bottom ten. The ranking describes durability *among the durable enough*, and percentiles here should not be read as population-of-all-players percentiles. Second, the **era confound**: careers here span the hand-check era through early load management, and the meaning of a missed game changed over that window — a 2010s rest day and a 1980s injury absence are pooled as equivalent events. Third, the **zero-game-season blind spot** inherited from the metric: a season missed entirely never appears in BRef game logs, so a player who lost a full year to injury is scored as if he were simply not in the league that year, which understates his miss rate. Grant Hill's figure, for instance, is friendlier than his medical history.
+
+None of these caveats is unique to this post, but the all-position framing raises the stakes on the position confound specifically, which is why it is measured above rather than assumed away. No causal claims anywhere in this piece: the data are consistent with durable physiology, with luck, with playing style, and with front-office patience, in proportions this design cannot identify.
+
+## Technical Notes
+
+Cohort and metric computed from `game_logs.parquet` (2,067-player population fetch, documented in the [data quality audit](../stockton-durability/audit.qmd)) via `compute_e1` in `analyze_durability.py`. Complete-career filter: last active season ≤ 2024. Positions from BRef's player index (`population_cohort.csv`), reduced to primary position by first listed letter. The quarter-level estimands (E2/E4/E5) are deliberately absent here — those require play-by-play data whose re-parse is tracked separately — so this post stays on the game-log evidence.
